@@ -41,7 +41,7 @@ internet is a separate, explicit toggle.
 requirements: linux amd64 or arm64, java 21+ for most modern servers.
 
 ```bash
-git clone https://github.com/your-name/minehelm.git
+git clone https://github.com/2in6/minehelm.git
 cd minehelm
 make build
 ./minehelm
