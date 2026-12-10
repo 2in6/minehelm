@@ -1,0 +1,12 @@
+node_modules/
+web/dist/
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+*.db
+*.db-shm
+*.db-wal
+data/
+.tools/
+.DS_Store
+minehelm
+coverage.out

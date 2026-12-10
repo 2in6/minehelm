@@ -1,0 +1,25 @@
+[Unit]
+Description=minehelm local minecraft server panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=minehelm
+Group=minehelm
+WorkingDirectory=/opt/minehelm
+Environment=MINEHELM_DATA=/home/minehelm/.local/share/minehelm
+ExecStart=/opt/minehelm/minehelm
+Restart=on-failure
+RestartSec=3
+KillMode=process
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/minehelm/.local/share/minehelm
+
+[Install]
+WantedBy=multi-user.target
