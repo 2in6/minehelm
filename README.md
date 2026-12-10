@@ -1,5 +1,7 @@
 # minehelm
 
+[![ci](https://github.com/2in6/minehelm/actions/workflows/ci.yml/badge.svg)](https://github.com/2in6/minehelm/actions/workflows/ci.yml)
+
 > [!WARNING]
 > **minehelm is vibecoded.** it was built with heavy ai assistance. review the
 > code, keep backups of your worlds, and do not expose the panel to the
