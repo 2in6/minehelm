@@ -25,6 +25,9 @@ func (a *API) listBackups(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if items == nil {
+		items = []store.Backup{}
+	}
 	writeJSON(w, http.StatusOK, items)
 }
 

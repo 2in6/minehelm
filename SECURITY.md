@@ -5,16 +5,10 @@ minehelm is a local hobby panel. it is not a public hosting control panel.
 ## network
 
 - the panel listens on `127.0.0.1` and private home-network addresses only.
-- it refuses to bind to `0.0.0.0` or a public address.
-- minecraft server ports are separate. public game servers are opt-in.
+- it refuses to bind to a public address.
+- it has no login. anyone on your home network can manage it.
 - never port-forward the panel port.
-
-## accounts
-
-- local accounts, argon2id passwords, http-only same-site sessions.
-- signups are open by default while the panel is local. turn them off in host
-  settings when your crew is complete.
-- account removal and password recovery are terminal-only by design.
+- minecraft servers can be local-only or home-network only.
 
 ## files
 

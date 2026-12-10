@@ -5,9 +5,6 @@ go 1.27
 require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/shirou/gopsutil/v4 v4.26.11
-	golang.org/x/crypto v0.61.0
-	golang.org/x/image v0.49.0
-	golang.org/x/term v0.49.0
 	modernc.org/sqlite v1.64.0
 )
 

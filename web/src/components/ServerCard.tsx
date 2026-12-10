@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
-import { Box, Cpu, Play, RotateCw, Square, Terminal } from "lucide-react";
+import { Box, Play, RotateCw, Square } from "lucide-react";
 import type { Server } from "../lib/types";
 import { StatusPill } from "./StatusPill";
-import { Avatar } from "./Avatar";
 import { formatRam } from "../lib/format";
 import { powerServer } from "../lib/power";
 import { useState } from "react";
@@ -19,7 +18,7 @@ export function ServerCard({ server, onChanged }: { server: Server; onChanged?: 
     setBusy(true);
     try {
       await powerServer(server.id, action);
-      toast.push(`${server.name}: ${action} sent`, "success");
+      toast.push(`${server.name}: ${action}`, "success");
       window.setTimeout(() => onChanged?.(), 500);
     } catch (err) {
       toast.push(err instanceof Error ? err.message : "action failed", "error");
@@ -29,36 +28,30 @@ export function ServerCard({ server, onChanged }: { server: Server; onChanged?: 
   }
 
   return (
-    <article className={`server-card ${running ? "server-card-running" : ""}`}>
-      <div className="server-card-glow" />
+    <article className="server-card">
       <header className="server-card-head">
-        <span className={`server-glyph glyph-${server.provider}`}>
-          <Box size={18} />
+        <span className="server-glyph">
+          <Box size={16} />
         </span>
         <div className="server-card-title">
           <Link to={`/servers/${server.id}`}>{server.name}</Link>
-          <span>
-            {server.provider} <b>·</b> {server.version}
-          </span>
+          <span>{server.provider === "custom" ? "custom" : `${server.provider} ${server.version}`}</span>
         </div>
         <StatusPill status={server.status} />
       </header>
 
       <div className="server-card-meta">
-        <span>
-          <Cpu size={14} /> {formatRam(server.ram_mb)}
+        <span>{formatRam(server.ram_mb)}</span>
+        <span>:{server.port}</span>
+        <span className="server-join">
+          {server.join_address.startsWith("your-lan-ip") ? "home network" : server.join_address}
         </span>
-        <span>
-          <Terminal size={14} /> :{server.port}
-        </span>
-        <span className="server-join">{server.join_address}</span>
       </div>
 
       <footer className="server-card-foot">
-        <span className="server-owner">
-          <Avatar user={{ display_name: server.owner_name, avatar: server.owner_avatar }} size={22} />
-          {server.owner_name || "unknown"}
-        </span>
+        <Link className="btn btn-ghost btn-sm" to={`/servers/${server.id}`}>
+          open
+        </Link>
         <div className="server-actions">
           {running ? (
             <>
@@ -68,15 +61,15 @@ export function ServerCard({ server, onChanged }: { server: Server; onChanged?: 
                 disabled={busy || busyStatus}
                 onClick={() => act("restart")}
               >
-                <RotateCw size={15} />
+                <RotateCw size={14} />
               </button>
               <button
-                className="icon-btn icon-btn-danger"
+                className="icon-btn"
                 title="stop"
                 disabled={busy || busyStatus}
                 onClick={() => act("stop")}
               >
-                <Square size={14} />
+                <Square size={13} />
               </button>
             </>
           ) : (
@@ -86,12 +79,9 @@ export function ServerCard({ server, onChanged }: { server: Server; onChanged?: 
               disabled={busy || immutable || busyStatus}
               onClick={() => act("start")}
             >
-              <Play size={15} />
+              <Play size={14} />
             </button>
           )}
-          <Link className="btn btn-ghost btn-sm" to={`/servers/${server.id}`}>
-            open
-          </Link>
         </div>
       </footer>
     </article>

@@ -47,12 +47,18 @@ func Catalog(ctx context.Context) ([]Provider, error) {
 	}
 	catalogMu.Unlock()
 
-	vanilla, _ := vanillaVersions(ctx)
-	paper, _ := paperVersions(ctx)
-	purpur, _ := purpurVersions(ctx)
-	fabric, _ := fabricVersions(ctx)
-	forge, _ := forgeVersions(ctx)
-	neo, _ := neoforgeVersions(ctx)
+	var (
+		vanilla, paper, purpur, fabric, forge, neo []string
+		wg                                         sync.WaitGroup
+	)
+	wg.Add(6)
+	go func() { defer wg.Done(); vanilla, _ = vanillaVersions(ctx) }()
+	go func() { defer wg.Done(); paper, _ = paperVersions(ctx) }()
+	go func() { defer wg.Done(); purpur, _ = purpurVersions(ctx) }()
+	go func() { defer wg.Done(); fabric, _ = fabricVersions(ctx) }()
+	go func() { defer wg.Done(); forge, _ = forgeVersions(ctx) }()
+	go func() { defer wg.Done(); neo, _ = neoforgeVersions(ctx) }()
+	wg.Wait()
 
 	out := []Provider{
 		{ID: "paper", Name: "paper", Versions: paper, Note: "plugins, high performance"},
@@ -61,11 +67,11 @@ func Catalog(ctx context.Context) ([]Provider, error) {
 		{ID: "purpur", Name: "purpur", Versions: purpur, Note: "paper fork with extra settings"},
 		{ID: "forge", Name: "forge", Versions: forge, Note: "classic mod loader, installer"},
 		{ID: "neoforge", Name: "neoforge", Versions: neo, Note: "modern mod loader, installer"},
-		{ID: "custom", Name: "custom jar", Versions: nil, Note: "upload your own server.jar"},
+		{ID: "custom", Name: "custom jar", Versions: []string{}, Note: "upload your own server.jar"},
 	}
 	for i := range out {
-		if len(out[i].Versions) > 25 {
-			out[i].Versions = out[i].Versions[:25]
+		if out[i].Versions == nil {
+			out[i].Versions = []string{}
 		}
 	}
 	catalogMu.Lock()
@@ -127,10 +133,9 @@ func writeProperties(dir string, sv *store.Server) error {
 		return nil
 	}
 	ip := ""
-	switch sv.NetworkMode {
-	case "local":
+	if sv.NetworkMode == "local" {
 		ip = "127.0.0.1"
-	case "lan":
+	} else {
 		ip = netutil.FirstPrivateIPv4()
 	}
 	content := strings.Join([]string{

@@ -31,10 +31,6 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) > 1 && os.Args[1] == "user" {
-		userCommand(dataDir, os.Args[2:])
-		return
-	}
 	addr := os.Getenv("MINEHELM_ADDR")
 	a, err := app.New(dataDir, addr)
 	if err != nil {

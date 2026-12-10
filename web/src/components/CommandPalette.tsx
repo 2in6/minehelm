@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight,
-  LayoutDashboard,
-  Plus,
-  ScrollText,
-  Server,
-  Settings,
-  UserCircle,
-  Users,
-} from "lucide-react";
+import { ArrowRight, LayoutDashboard, Plus, Server } from "lucide-react";
 import { apiGet } from "../lib/api";
 import type { Server as ServerType } from "../lib/types";
 import { StatusPill } from "./StatusPill";
@@ -49,10 +40,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: "dash", label: "dashboard", to: "/", icon: LayoutDashboard },
       { id: "servers", label: "all servers", to: "/servers", icon: Server },
       { id: "new", label: "new server", to: "/servers/new", icon: Plus },
-      { id: "people", label: "people", to: "/people", icon: Users },
-      { id: "audit", label: "audit log", to: "/audit", icon: ScrollText },
-      { id: "settings", label: "host settings", to: "/settings", icon: Settings },
-      { id: "profile", label: "your profile", to: "/profile", icon: UserCircle },
     ];
     const serverItems: Item[] = servers.map((s) => ({
       id: s.id,
@@ -98,12 +85,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             return (
               <button className="palette-item" key={item.id} onClick={() => go(item.to)}>
                 <span className="palette-icon">
-                  <Icon size={16} />
+                  <Icon size={15} />
                 </span>
                 <span className="palette-label">{item.label}</span>
                 {item.hint && <span className="palette-hint">{item.hint}</span>}
                 {item.status && <StatusPill status={item.status} />}
-                <ArrowRight size={14} className="palette-arrow" />
+                <ArrowRight size={13} className="palette-arrow" />
               </button>
             );
           })}
@@ -111,7 +98,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         <div className="palette-foot">
           <span><kbd>enter</kbd> open</span>
           <span><kbd>esc</kbd> close</span>
-          <span className="palette-brand">minehelm</span>
         </div>
       </div>
     </div>

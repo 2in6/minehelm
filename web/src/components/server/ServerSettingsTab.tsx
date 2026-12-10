@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { AlertTriangle, Cpu, Network, Save, Settings2, Trash2 } from "lucide-react";
+import { Save, Trash2 } from "lucide-react";
 import { apiDelete, apiPatch } from "../../lib/api";
 import type { Server } from "../../lib/types";
 import { serverSettingsOf, type ServerSettings } from "../../lib/types";
@@ -51,7 +51,7 @@ export function ServerSettingsTab({
         auto_start: autoStart,
         settings_json: JSON.stringify(settings),
       });
-      toast.push("server settings saved", "success");
+      toast.push("saved", "success");
       onSaved(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : "could not save settings");
@@ -61,11 +61,8 @@ export function ServerSettingsTab({
   }
 
   async function remove() {
-    const check = window.prompt(`this deletes ${server.name} and all of its files. type the server name to confirm.`);
-    if (check !== server.name) {
-      if (check !== null) toast.push("name did not match", "error");
-      return;
-    }
+    const check = window.prompt(`type ${server.name} to delete this server and all of its files.`);
+    if (check !== server.name) return;
     try {
       await apiDelete(`/api/servers/${server.id}`);
       toast.push("server deleted", "success");
@@ -76,122 +73,78 @@ export function ServerSettingsTab({
   }
 
   return (
-    <div className="settings-layout">
-      <form className="panel form-panel" onSubmit={save}>
-        <div className="form-section-head">
-          <span className="step-badge">
-            <Settings2 size={15} />
-          </span>
-          <div>
-            <h2>server settings</h2>
-            <p>changes to ram, port, and jvm args need a restart.</p>
-          </div>
-        </div>
+    <form className="panel form-panel settings-form" onSubmit={save}>
+      <div className="form-section-head">
+        <h2>settings</h2>
+      </div>
 
-        <div className="field-row">
-          <label className="field">
-            <span>name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={48} required />
-          </label>
-          <label className="field">
-            <span>port</span>
-            <input type="number" min={1024} max={65535} value={port} onChange={(e) => setPort(Number(e.target.value))} required />
-          </label>
-        </div>
-
-        <div className="field">
-          <span>memory · {formatRam(ram)}</span>
-          <input
-            className="range"
-            type="range"
-            min={512}
-            max={32768}
-            step={512}
-            value={ram}
-            onChange={(e) => setRam(Number(e.target.value))}
-          />
-        </div>
-
+      <div className="field-row">
         <label className="field">
-          <span>java path</span>
-          <input value={javaPath} onChange={(e) => setJavaPath(e.target.value)} placeholder="java" />
+          <span>name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={48} required />
         </label>
-
         <label className="field">
-          <span>who can join?</span>
-          <select value={network} onChange={(e) => setNetwork(e.target.value)}>
-            <option value="lan">home network</option>
-            <option value="local">this computer only</option>
-            <option value="public">public internet</option>
-          </select>
+          <span>port</span>
+          <input type="number" min={1024} max={65535} value={port} onChange={(e) => setPort(Number(e.target.value))} required />
         </label>
+      </div>
 
-        <label className="field">
-          <span>extra jvm args <em>optional</em></span>
-          <input
-            value={jvmArgs}
-            onChange={(e) => setJvmArgs(e.target.value)}
-            placeholder="-XX:+UseG1GC"
-            spellCheck={false}
-          />
-          <small className="field-hint">advanced. leave empty unless you know what you need.</small>
-        </label>
+      <div className="field">
+        <span>ram · {formatRam(ram)}</span>
+        <input
+          className="range"
+          type="range"
+          min={512}
+          max={32768}
+          step={512}
+          value={ram}
+          onChange={(e) => setRam(Number(e.target.value))}
+        />
+      </div>
 
-        <label className="toggle-row">
-          <span>
-            <strong>start on boot</strong>
-            <small>minehelm starts this server when the panel starts.</small>
-          </span>
-          <input type="checkbox" checked={autoStart} onChange={(e) => setAutoStart(e.target.checked)} />
-        </label>
+      <label className="field">
+        <span>java path</span>
+        <input value={javaPath} onChange={(e) => setJavaPath(e.target.value)} placeholder="java" />
+      </label>
 
-        <div className="readonly-grid">
-          <div>
-            <span>engine</span>
-            <strong>{server.provider} {server.version}</strong>
-          </div>
-          <div>
-            <span>startup</span>
-            <strong>{server.startup_mode === "script" ? server.script_file || "run.sh" : server.jar_file}</strong>
-          </div>
-          <div>
-            <span>created</span>
-            <strong>{new Date(server.created_at * 1000).toLocaleDateString()}</strong>
-          </div>
-        </div>
+      <label className="field">
+        <span>access</span>
+        <select value={network} onChange={(e) => setNetwork(e.target.value)}>
+          <option value="lan">home network</option>
+          <option value="local">this computer only</option>
+        </select>
+      </label>
 
-        {error && <div className="form-error">{error}</div>}
+      <label className="field">
+        <span>jvm args <em>optional</em></span>
+        <input
+          value={jvmArgs}
+          onChange={(e) => setJvmArgs(e.target.value)}
+          placeholder="-XX:+UseG1GC"
+          spellCheck={false}
+        />
+      </label>
+
+      <label className="toggle-row">
+        <span>
+          <strong>start on boot</strong>
+          <small>start when the panel starts.</small>
+        </span>
+        <input type="checkbox" checked={autoStart} onChange={(e) => setAutoStart(e.target.checked)} />
+      </label>
+
+      {error && <div className="form-error">{error}</div>}
+
+      <div className="settings-actions">
         <button className="btn btn-primary" disabled={busy} type="submit">
-          <Save size={15} /> {busy ? "saving..." : "save settings"}
+          <Save size={14} /> {busy ? "saving..." : "save"}
         </button>
-      </form>
+        <button className="btn btn-ghost settings-delete" type="button" onClick={remove}>
+          <Trash2 size={14} /> delete server
+        </button>
+      </div>
 
-      <aside className="settings-side">
-        <div className="side-tip">
-          <Cpu size={17} />
-          <div>
-            <strong>ram is a promise, not a wish.</strong>
-            <p>keep total server memory below your host’s physical memory. the panel will warn, not stop you.</p>
-          </div>
-        </div>
-        <div className="side-tip">
-          <Network size={17} />
-          <div>
-            <strong>public means public.</strong>
-            <p>only the game port changes. the panel stays on your home network.</p>
-          </div>
-        </div>
-        <div className="danger-zone">
-          <span className="eyebrow">
-            <AlertTriangle size={13} /> danger zone
-          </span>
-          <h3>delete this server</h3>
-          <p>removes the database entry, console logs, backups, and every world file.</p>
-          <button className="btn btn-danger btn-sm" type="button" onClick={remove}>
-            <Trash2 size={14} /> delete server
-          </button>
-        </div>
-      </aside>
-    </div>
+      <p className="settings-hint">ram, port, and jvm changes need a restart.</p>
+    </form>
   );
 }

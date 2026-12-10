@@ -193,6 +193,17 @@ func (s *Store) CountUsers() (int, error) {
 	return n, err
 }
 
+func (s *Store) EnsureLocalUser() (*User, error) {
+	u, err := s.GetUserByUsername("local")
+	if err == nil {
+		return u, nil
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return nil, err
+	}
+	return s.CreateUser("local", "local", "!")
+}
+
 func (s *Store) CreateUser(username, displayName, passwordHash string) (*User, error) {
 	now := time.Now().Unix()
 	u := &User{

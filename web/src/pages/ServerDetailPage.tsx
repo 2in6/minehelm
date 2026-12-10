@@ -17,7 +17,6 @@ import { apiGet } from "../lib/api";
 import type { Server } from "../lib/types";
 import { formatRam } from "../lib/format";
 import { StatusPill } from "../components/StatusPill";
-import { Avatar } from "../components/Avatar";
 import { useToast } from "../components/Toast";
 import { powerServer } from "../lib/power";
 import { ConsoleTab } from "../components/server/ConsoleTab";
@@ -111,8 +110,8 @@ export function ServerDetailPage() {
 
       <header className="server-hero">
         <div className="server-hero-main">
-          <span className={`server-glyph server-glyph-lg glyph-${server.provider}`}>
-            <Box size={24} />
+          <span className="server-glyph server-glyph-lg">
+            <Box size={22} />
           </span>
           <div className="server-hero-copy">
             <div className="server-hero-title">
@@ -120,13 +119,9 @@ export function ServerDetailPage() {
               <StatusPill status={server.status} large />
             </div>
             <div className="server-hero-meta">
-              <span>{server.provider} {server.version}</span>
+              <span>{server.provider === "custom" ? "custom" : `${server.provider} ${server.version}`}</span>
               <span>{formatRam(server.ram_mb)}</span>
               <span>port {server.port}</span>
-              <span className="owner-inline">
-                <Avatar user={{ display_name: server.owner_name, avatar: server.owner_avatar }} size={19} />
-                {server.owner_name}
-              </span>
             </div>
           </div>
         </div>
@@ -158,11 +153,7 @@ export function ServerDetailPage() {
         </div>
         <div className="server-strip-item">
           <span>network</span>
-          <strong>{server.network_mode === "lan" ? "home network" : server.network_mode === "local" ? "this computer" : "public internet"}</strong>
-        </div>
-        <div className="server-strip-item">
-          <span>auto start</span>
-          <strong>{server.auto_start ? "on boot" : "manual"}</strong>
+          <strong>{server.network_mode === "lan" ? "home network" : "this computer"}</strong>
         </div>
         <div className="server-strip-item">
           <span>java</span>

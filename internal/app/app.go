@@ -47,6 +47,9 @@ func New(dataDir, addr string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	if _, err := st.EnsureLocalUser(); err != nil {
+		return nil, err
+	}
 	mgr := server.NewManager(dataDir, st)
 	a := &App{
 		dataDir: dataDir,

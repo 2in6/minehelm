@@ -14,7 +14,7 @@ export function BackupsTab({ server, onChanged }: { server: Server; onChanged: (
 
   async function load() {
     try {
-      setBackups(await apiGet<Backup[]>(`/api/servers/${server.id}/backups`));
+      setBackups((await apiGet<Backup[]>(`/api/servers/${server.id}/backups`)) ?? []);
     } catch (err) {
       toast.push(err instanceof Error ? err.message : "could not load backups", "error");
     } finally {
@@ -73,7 +73,6 @@ export function BackupsTab({ server, onChanged }: { server: Server; onChanged: (
       <div className="panel-head">
         <div>
           <h2>backups</h2>
-          <p>local snapshots of the whole server folder.</p>
         </div>
         <button className="btn btn-primary btn-sm" onClick={create} disabled={busy}>
           <Plus size={15} /> {busy ? "working..." : "backup now"}
@@ -85,8 +84,8 @@ export function BackupsTab({ server, onChanged }: { server: Server; onChanged: (
       ) : backups.length === 0 ? (
         <EmptyState
           icon={Archive}
-          title="no backups yet"
-          body="take a snapshot before an update, a mod change, or a brave new world."
+          title="no backups"
+          body="create one before an update or a big change."
           action={
             <button className="btn btn-primary btn-sm" onClick={create} disabled={busy}>
               <Plus size={15} /> create backup
@@ -122,9 +121,7 @@ export function BackupsTab({ server, onChanged }: { server: Server; onChanged: (
         </div>
       )}
 
-      <div className="panel-foot-note">
-        <Archive size={14} /> restore stops the server first and keeps the old folder beside it.
-      </div>
+
     </div>
   );
 }

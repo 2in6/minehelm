@@ -30,11 +30,3 @@ export function formatRam(mb: number): string {
   if (mb >= 1024) return `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} gb`;
   return `${mb} mb`;
 }
-
-export function initials(name: string): string {
-  const clean = name.replace(/[^a-zA-Z0-9 _-]/g, "").trim();
-  if (!clean) return "?";
-  const parts = clean.split(/[ _-]+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}

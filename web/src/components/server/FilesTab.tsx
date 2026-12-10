@@ -16,7 +16,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { apiDelete, apiGet, apiPost, apiPut, apiForm } from "../../lib/api";
+import { apiGet, apiPost, apiPut, apiForm } from "../../lib/api";
 import type { FileEntry, Server } from "../../lib/types";
 import { formatBytes, timeAgo } from "../../lib/format";
 import { useToast } from "../Toast";
@@ -218,7 +218,7 @@ export function FilesTab({ server }: { server: Server }) {
           <EmptyState
             icon={Folder}
             title="empty folder"
-            body="drop in a jar, a config, or a whole world."
+            body="no files here."
             action={
               <button className="btn btn-primary btn-sm" onClick={() => uploadRef.current?.click()}>
                 <Upload size={15} /> upload file

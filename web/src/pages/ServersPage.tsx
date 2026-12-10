@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Plus, Search, Server as ServerIcon, SlidersHorizontal } from "lucide-react";
 import { apiGet } from "../lib/api";
 import type { Server } from "../lib/types";
-import { PageHeader } from "../components/PageHeader";
 import { ServerCard } from "../components/ServerCard";
 import { EmptyState } from "../components/EmptyState";
 
@@ -38,17 +37,6 @@ export function ServersPage() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="worlds"
-        title="servers"
-        subtitle="all of your java servers in one tidy stack."
-        actions={
-          <Link className="btn btn-primary" to="/servers/new">
-            <Plus size={16} /> new server
-          </Link>
-        }
-      />
-
       <div className="toolbar">
         <div className="search-field">
           <Search size={16} />
@@ -66,7 +54,7 @@ export function ServersPage() {
             running <span>{servers.filter((s) => s.status === "running").length}</span>
           </button>
           <button className={filter === "stopped" ? "active" : ""} onClick={() => setFilter("stopped")}>
-            resting <span>{servers.filter((s) => s.status !== "running").length}</span>
+            stopped <span>{servers.filter((s) => s.status !== "running").length}</span>
           </button>
         </div>
       </div>
@@ -76,11 +64,7 @@ export function ServersPage() {
           <EmptyState
             icon={servers.length === 0 ? ServerIcon : SlidersHorizontal}
             title={servers.length === 0 ? "your stack is empty" : "nothing matched"}
-            body={
-              servers.length === 0
-                ? "create a server and minehelm will handle the jar, files, console, and backups."
-                : "try a different search or filter."
-            }
+            body={servers.length === 0 ? "create one to get started." : "try a different search or filter."}
             action={
               servers.length === 0 ? (
                 <Link className="btn btn-primary btn-sm" to="/servers/new">

@@ -16,10 +16,9 @@ func UpdateProperties(dataDir string, sv *store.Server) error {
 		return err
 	}
 	ip := ""
-	switch sv.NetworkMode {
-	case "local":
+	if sv.NetworkMode == "local" {
 		ip = "127.0.0.1"
-	case "lan":
+	} else {
 		ip = netutil.FirstPrivateIPv4()
 	}
 	return updatePropertiesFile(filepath.Join(dir, "server.properties"), map[string]string{

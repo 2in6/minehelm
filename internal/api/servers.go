@@ -70,17 +70,13 @@ func (a *API) reconcileStatus(sv *store.Server) {
 }
 
 func (a *API) joinAddress(sv store.Server) string {
-	switch sv.NetworkMode {
-	case "local":
+	if sv.NetworkMode == "local" {
 		return fmt.Sprintf("127.0.0.1:%d", sv.Port)
-	case "public":
-		return fmt.Sprintf("your-public-ip:%d", sv.Port)
-	default:
-		if a.lanIP != "" {
-			return fmt.Sprintf("%s:%d", a.lanIP, sv.Port)
-		}
-		return fmt.Sprintf("your-lan-ip:%d", sv.Port)
 	}
+	if a.lanIP != "" {
+		return fmt.Sprintf("%s:%d", a.lanIP, sv.Port)
+	}
+	return fmt.Sprintf("localhost:%d", sv.Port)
 }
 
 func (a *API) providers(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +137,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 	if body.NetworkMode == "" {
 		body.NetworkMode = "lan"
 	}
-	if body.NetworkMode != "lan" && body.NetworkMode != "local" && body.NetworkMode != "public" {
+	if body.NetworkMode != "lan" && body.NetworkMode != "local" {
 		writeError(w, http.StatusBadRequest, "invalid network mode")
 		return
 	}
@@ -183,7 +179,11 @@ func (a *API) startInstall(sv *store.Server) {
 		defer cancel()
 		logf, closeLog := a.installLogger(sv.ID)
 		defer closeLog()
-		logf("installing " + sv.Provider + " " + sv.Version)
+		label := sv.Provider
+		if sv.Provider != "custom" {
+			label += " " + sv.Version
+		}
+		logf("installing " + label)
 		err := server.Install(ctx, a.dataDir, sv, logf)
 		if err != nil {
 			logf("install failed: " + err.Error())
@@ -262,7 +262,7 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "that port is already in use")
 		return
 	}
-	if body.NetworkMode != "lan" && body.NetworkMode != "local" && body.NetworkMode != "public" {
+	if body.NetworkMode != "lan" && body.NetworkMode != "local" {
 		writeError(w, http.StatusBadRequest, "invalid network mode")
 		return
 	}
@@ -442,49 +442,6 @@ func (a *API) serverMetrics(w http.ResponseWriter, r *http.Request) {
 		outMem = mi.RSS
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"cpu": cp, "mem": outMem, "running": true})
-}
-
-func (a *API) auditList(w http.ResponseWriter, r *http.Request) {
-	items, err := a.store.ListAudit(100)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, items)
-}
-
-func (a *API) getSettings(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
-		"signup_enabled": a.settingBool("signup_enabled", true),
-		"panel_name":     a.store.GetSetting("panel_name", "minehelm"),
-		"urls":           a.urls,
-		"lan_ip":         a.lanIP,
-		"data_dir":       a.dataDir,
-		"version":        a.version,
-	})
-}
-
-func (a *API) updateSettings(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		SignupEnabled *bool  `json:"signup_enabled"`
-		PanelName     string `json:"panel_name"`
-	}
-	if err := readJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request")
-		return
-	}
-	if body.SignupEnabled != nil {
-		v := "0"
-		if *body.SignupEnabled {
-			v = "1"
-		}
-		_ = a.store.SetSetting("signup_enabled", v)
-	}
-	if strings.TrimSpace(body.PanelName) != "" {
-		_ = a.store.SetSetting("panel_name", strings.TrimSpace(body.PanelName))
-	}
-	a.audit(r, "settings.update", "host", "updated host settings")
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func freePort() int {

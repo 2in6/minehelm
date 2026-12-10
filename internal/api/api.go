@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -15,13 +14,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"minehelm/internal/auth"
-	"minehelm/internal/id"
 	"minehelm/internal/server"
 	"minehelm/internal/store"
 )
-
-const sessionCookie = "minehelm_session"
 
 type API struct {
 	dataDir  string
@@ -34,7 +29,7 @@ type API struct {
 }
 
 func New(dataDir string, st *store.Store, mgr *server.Manager) *API {
-	a := &API{
+	return &API{
 		dataDir: dataDir,
 		store:   st,
 		manager: mgr,
@@ -45,7 +40,6 @@ func New(dataDir string, st *store.Store, mgr *server.Manager) *API {
 			CheckOrigin:     allowedOrigin,
 		},
 	}
-	return a
 }
 
 func (a *API) SetAddresses(urls []string, lanIP string) {
@@ -57,21 +51,8 @@ func (a *API) Router() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/status", a.status)
-	mux.HandleFunc("POST /api/auth/signup", a.signup)
-	mux.HandleFunc("POST /api/auth/login", a.login)
-	mux.HandleFunc("POST /api/auth/logout", a.logout)
-
-	mux.HandleFunc("GET /api/me", a.withUser(a.me))
-	mux.HandleFunc("PATCH /api/me", a.withUser(a.updateMe))
-	mux.HandleFunc("POST /api/me/avatar", a.withUser(a.uploadAvatar))
-	mux.HandleFunc("POST /api/me/banner", a.withUser(a.uploadBanner))
-	mux.HandleFunc("GET /api/users", a.withUser(a.listUsers))
-	mux.HandleFunc("GET /api/users/{id}/avatar", a.withUser(a.userAvatar))
-	mux.HandleFunc("GET /api/users/{id}/banner", a.withUser(a.userBanner))
-
 	mux.HandleFunc("GET /api/providers", a.withUser(a.providers))
 	mux.HandleFunc("GET /api/metrics", a.withUser(a.metrics))
-	mux.HandleFunc("GET /api/audit", a.withUser(a.auditList))
 
 	mux.HandleFunc("GET /api/servers", a.withUser(a.listServers))
 	mux.HandleFunc("POST /api/servers", a.withUser(a.createServer))
@@ -100,9 +81,6 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/servers/{id}/backups/{backupID}/restore", a.withUser(a.restoreBackup))
 	mux.HandleFunc("GET /api/servers/{id}/backups/{backupID}/download", a.withUser(a.downloadBackup))
 	mux.HandleFunc("DELETE /api/servers/{id}/backups/{backupID}", a.withUser(a.deleteBackup))
-
-	mux.HandleFunc("GET /api/settings", a.withUser(a.getSettings))
-	mux.HandleFunc("PATCH /api/settings", a.withUser(a.updateSettings))
 
 	return a.security(mux)
 }
@@ -151,9 +129,9 @@ func sameOrigin(r *http.Request) bool {
 
 func (a *API) withUser(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		u := a.currentUser(r)
-		if u == nil {
-			writeError(w, http.StatusUnauthorized, "login required")
+		u, err := a.store.EnsureLocalUser()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		next(w, r.WithContext(withUser(r.Context(), u)))
@@ -171,58 +149,9 @@ func userFrom(r *http.Request) *store.User {
 	return u
 }
 
-func (a *API) currentUser(r *http.Request) *store.User {
-	c, err := r.Cookie(sessionCookie)
-	if err != nil || c.Value == "" {
-		return nil
-	}
-	u, err := a.store.UserBySession(auth.TokenHash(c.Value))
-	if err != nil || u.Disabled {
-		return nil
-	}
-	return u
-}
-
-func (a *API) setSession(w http.ResponseWriter, userID string) error {
-	token := id.Token(32)
-	expires := time.Now().Add(30 * 24 * time.Hour)
-	if err := a.store.CreateSession(userID, auth.TokenHash(token), expires.Unix()); err != nil {
-		return err
-	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookie,
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-		Expires:  expires,
-		MaxAge:   int((30 * 24 * time.Hour).Seconds()),
-	})
-	return nil
-}
-
-func (a *API) clearSession(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
-		_ = a.store.DeleteSession(auth.TokenHash(c.Value))
-	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookie,
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   -1,
-	})
-}
-
 func (a *API) status(w http.ResponseWriter, r *http.Request) {
-	n, _ := a.store.CountUsers()
-	signup := n == 0 || a.store.GetSetting("signup_enabled", "1") == "1"
 	javaPath, _ := exec.LookPath("java")
 	writeJSON(w, http.StatusOK, map[string]any{
-		"setup":      n == 0,
-		"signup":     signup,
-		"users":      n,
 		"version":    a.version,
 		"urls":       a.urls,
 		"lan_ip":     a.lanIP,
@@ -269,41 +198,4 @@ func (a *API) serverOr404(w http.ResponseWriter, r *http.Request) (*store.Server
 		return nil, false
 	}
 	return sv, true
-}
-
-func (a *API) settingBool(key string, def bool) bool {
-	v := a.store.GetSetting(key, "")
-	if v == "" {
-		return def
-	}
-	return v == "1" || strings.EqualFold(v, "true")
-}
-
-func (a *API) userJSON(u *store.User, base string) map[string]any {
-	avatar := ""
-	if u.Avatar != "" {
-		avatar = base + "/api/users/" + u.ID + "/avatar"
-	}
-	banner := ""
-	if u.Banner != "" {
-		banner = base + "/api/users/" + u.ID + "/banner"
-	}
-	return map[string]any{
-		"id":           u.ID,
-		"username":     u.Username,
-		"display_name": u.DisplayName,
-		"avatar":       avatar,
-		"banner":       banner,
-		"prefs":        u.Prefs,
-		"created_at":   u.CreatedAt,
-		"disabled":     u.Disabled,
-	}
-}
-
-func baseURL(r *http.Request) string {
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	return fmt.Sprintf("%s://%s", scheme, r.Host)
 }

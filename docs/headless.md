@@ -16,6 +16,8 @@ the panel also listens on private home-network addresses. if you are on the same
 network you can use those addresses directly. it never binds to a public
 interface.
 
+there is no login. only run minehelm on a network you trust.
+
 ## run as a service
 
 create a dedicated user:

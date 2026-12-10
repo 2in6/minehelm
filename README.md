@@ -10,33 +10,32 @@
 a local-first minecraft server panel for headless linux.
 
 minehelm gives you one clean dashboard for java servers: create them, give them
-ram, start and stop them, watch the console, browse files, take backups, and
-manage profiles. it is designed to run on a box in your house and stay there.
+ram, start and stop them, watch the console, browse files, and take backups.
 
 ## features
 
-- open signup with local accounts, avatars, banners, and personal themes
-- everyone is equal: any account can manage servers and host settings
 - dashboard for cpu, memory, disk, and server health
 - server creation for paper, vanilla, fabric, purpur, forge, neoforge, and
   custom jars
 - live console over websocket with command input
-- full file manager with upload, download, rename, copy, delete, zip, extract,
-  and a text editor
-- manual and scheduled backups with restore
-- per-server ram, port, java path, network mode, and startup settings
-- audit log
-- dark deepslate theme, light quartz theme, and four accents
-- no telemetry, no analytics, no third-party assets
+- full file manager with upload, download, rename, delete, zip, extract, and a
+  text editor
+- manual backups with restore
+- per-server ram, port, java path, and network mode
+- no login. anyone who can open the panel can manage it.
+- monochrome interface, no telemetry, no third-party assets
 
 ## network model
 
-the panel listens on localhost and on private home-network addresses. it does
-not bind to public interfaces. if no private address exists, it falls back to
+the panel listens on localhost and private home-network addresses. it does not
+bind to public interfaces. if no private address exists, it falls back to
 localhost.
 
-minecraft servers default to home-network access. exposing a game server to the
-internet is a separate, explicit toggle.
+minecraft servers can be set to home-network access or local-only. there is no
+public internet mode.
+
+**there is no login.** only run this on a network you trust. never port-forward
+the panel port.
 
 ## quick start
 
@@ -74,7 +73,7 @@ cd web
 npm run dev
 ```
 
-the vite dev server proxies `/api` and `/api/ws` to `127.0.0.1:8787`.
+the vite dev server proxies `/api` to `127.0.0.1:8787`.
 
 ## data
 
@@ -83,10 +82,7 @@ everything lives in `~/.local/share/minehelm` by default. change it with
 
 ```text
 minehelm.db
-config.yaml
 runtimes/
-users/<id>/avatar.jpg
-users/<id>/banner.jpg
 servers/<id>/server/
 servers/<id>/backups/
 servers/<id>/logs/
@@ -95,42 +91,24 @@ run/<id>.sock
 
 ## security
 
-- bind only to loopback and private lan addresses
-- session cookies are http-only and same-site
-- passwords use argon2id
+- binds only to localhost and private lan addresses
+- no login by design
 - file manager paths are jailed to each server directory
-- no telemetry, no external avatars, no cdn fonts
+- no telemetry, no cdn fonts, no external assets
 - run as a normal user, not root
 
-see [security.md](SECURITY.md) for the full model and
-[headless.md](docs/headless.md) for ssh tunnel and systemd setup.
-
-## account recovery
-
-some account actions are terminal-only so nobody can lock everyone out from the
-website:
-
-```bash
-minehelm user list
-minehelm user reset-password <username>
-minehelm user disable <username>
-minehelm user enable <username>
-minehelm user delete <username>
-```
-
-see [admin-cli.md](docs/admin-cli.md).
+see [security.md](SECURITY.md) and
+[headless.md](docs/headless.md).
 
 ## roadmap
 
 - rcon player controls
-- schedules ui
+- scheduled tasks
 - world map
 - modpack import
 - one-click jar updates
 - crash detection and safe mode
-- bubblewrap or container sandbox mode
-- two-factor login
-- mobile qr code
+- sandbox mode
 
 ## license
 
