@@ -100,6 +100,24 @@ run/<id>.sock
 - no telemetry, no external avatars, no cdn fonts
 - run as a normal user, not root
 
+see [security.md](SECURITY.md) for the full model and
+[headless.md](docs/headless.md) for ssh tunnel and systemd setup.
+
+## account recovery
+
+some account actions are terminal-only so nobody can lock everyone out from the
+website:
+
+```bash
+minehelm user list
+minehelm user reset-password <username>
+minehelm user disable <username>
+minehelm user enable <username>
+minehelm user delete <username>
+```
+
+see [admin-cli.md](docs/admin-cli.md).
+
 ## roadmap
 
 - rcon player controls

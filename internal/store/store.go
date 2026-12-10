@@ -263,6 +263,21 @@ func (s *Store) UpdatePassword(id, hash string) error {
 	return err
 }
 
+func (s *Store) SetUserDisabled(id string, disabled bool) error {
+	_, err := s.db.Exec(`UPDATE users SET disabled=? WHERE id=?`, boolInt(disabled), id)
+	return err
+}
+
+func (s *Store) DeleteSessionsForUser(id string) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE user_id=?`, id)
+	return err
+}
+
+func (s *Store) TransferServers(from, to string) error {
+	_, err := s.db.Exec(`UPDATE servers SET owner_id=? WHERE owner_id=?`, to, from)
+	return err
+}
+
 func (s *Store) SetUserMedia(id, kind, filename string) error {
 	if kind == "avatar" {
 		_, err := s.db.Exec(`UPDATE users SET avatar=? WHERE id=?`, filename, id)
