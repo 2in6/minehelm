@@ -8,5 +8,5 @@ internal/web/dist/*
 data/
 .tools/
 .DS_Store
-minehelm
+/minehelm
 coverage.out
