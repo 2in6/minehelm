@@ -53,6 +53,7 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("GET /api/status", a.status)
 	mux.HandleFunc("GET /api/providers", a.withUser(a.providers))
 	mux.HandleFunc("GET /api/metrics", a.withUser(a.metrics))
+	mux.HandleFunc("GET /api/capacity", a.withUser(a.getCapacity))
 
 	mux.HandleFunc("GET /api/servers", a.withUser(a.listServers))
 	mux.HandleFunc("POST /api/servers", a.withUser(a.createServer))
@@ -81,6 +82,11 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/servers/{id}/backups/{backupID}/restore", a.withUser(a.restoreBackup))
 	mux.HandleFunc("GET /api/servers/{id}/backups/{backupID}/download", a.withUser(a.downloadBackup))
 	mux.HandleFunc("DELETE /api/servers/{id}/backups/{backupID}", a.withUser(a.deleteBackup))
+
+	mux.HandleFunc("GET /api/servers/{id}/modrinth/search", a.withUser(a.modrinthSearch))
+	mux.HandleFunc("POST /api/servers/{id}/modrinth/install", a.withUser(a.modrinthInstall))
+	mux.HandleFunc("GET /api/servers/{id}/mods", a.withUser(a.listMods))
+	mux.HandleFunc("POST /api/servers/{id}/mods/delete", a.withUser(a.deleteMod))
 
 	return a.security(mux)
 }

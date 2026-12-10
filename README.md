@@ -22,6 +22,11 @@ ram, start and stop them, watch the console, browse files, and take backups.
   text editor
 - manual backups with restore
 - per-server ram, port, java path, and network mode
+- ram guard based on the host's physical memory
+- live cpu and memory usage for each running server
+- built-in modrinth browser for plugins and mods
+- generated ui sounds with a mute toggle
+- smooth animations with reduced-motion support
 - no login. anyone who can open the panel can manage it.
 - monochrome interface, no telemetry, no third-party assets
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Menu, Plus, Search, Server, X } from "lucide-react";
+import { LayoutDashboard, Menu, Plus, Search, Server, Volume2, VolumeX, X } from "lucide-react";
 import { CommandPalette } from "./CommandPalette";
+import { isSoundEnabled, setSoundEnabled } from "../lib/sound";
 
 const nav = [
   { to: "/", label: "dashboard", icon: LayoutDashboard, end: true },
@@ -13,6 +14,7 @@ export function Layout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sound, setSound] = useState(isSoundEnabled());
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -76,6 +78,17 @@ export function Layout() {
             <strong className="page-title">{title}</strong>
           </div>
           <div className="topbar-actions">
+            <button
+              className="icon-btn sound-toggle"
+              title={sound ? "mute sounds" : "enable sounds"}
+              onClick={() => {
+                const next = !sound;
+                setSound(next);
+                setSoundEnabled(next);
+              }}
+            >
+              {sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            </button>
             <button className="search-trigger" onClick={() => setPaletteOpen(true)}>
               <Search size={14} />
               <span>search</span>
@@ -89,7 +102,9 @@ export function Layout() {
           </div>
         </header>
         <div className="page-wrap">
-          <Outlet />
+          <div className="page-view" key={location.pathname}>
+            <Outlet />
+          </div>
         </div>
       </main>
 

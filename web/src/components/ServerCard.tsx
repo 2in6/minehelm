@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Box, Play, RotateCw, Square } from "lucide-react";
+import { Play, RotateCw, Square } from "lucide-react";
 import type { Server } from "../lib/types";
+import { ProviderIcon } from "./ProviderIcon";
 import { StatusPill } from "./StatusPill";
 import { formatRam } from "../lib/format";
 import { powerServer } from "../lib/power";
@@ -31,7 +32,7 @@ export function ServerCard({ server, onChanged }: { server: Server; onChanged?: 
     <article className="server-card">
       <header className="server-card-head">
         <span className="server-glyph">
-          <Box size={16} />
+          <ProviderIcon provider={server.provider} size={16} />
         </span>
         <div className="server-card-title">
           <Link to={`/servers/${server.id}`}>{server.name}</Link>

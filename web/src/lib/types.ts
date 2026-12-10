@@ -63,6 +63,29 @@ export type ServerMetrics = {
   running: boolean;
 };
 
+export type Capacity = {
+  total_mb: number;
+  reserved_mb: number;
+  allocated_mb: number;
+  available_mb: number;
+};
+
+export type ModrinthHit = {
+  project_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  author: string;
+  downloads: number;
+  project_type: string;
+};
+
+export type InstalledMod = {
+  name: string;
+  size: number;
+  mod_time: number;
+};
+
 export type ServerSettings = {
   jvm_args?: string;
 };

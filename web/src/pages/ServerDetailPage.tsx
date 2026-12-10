@@ -8,24 +8,27 @@ import {
   FolderOpen,
   History,
   Play,
+  Puzzle,
   RotateCw,
   Settings2,
   Square,
   Terminal,
 } from "lucide-react";
 import { apiGet } from "../lib/api";
-import type { Server } from "../lib/types";
-import { formatRam } from "../lib/format";
+import type { Server, ServerMetrics } from "../lib/types";
+import { formatBytes, formatRam } from "../lib/format";
 import { StatusPill } from "../components/StatusPill";
+import { ProviderIcon } from "../components/ProviderIcon";
 import { useToast } from "../components/Toast";
 import { powerServer } from "../lib/power";
 import { ConsoleTab } from "../components/server/ConsoleTab";
 import { FilesTab } from "../components/server/FilesTab";
 import { BackupsTab } from "../components/server/BackupsTab";
 import { ServerSettingsTab } from "../components/server/ServerSettingsTab";
+import { ModsTab, modKind } from "../components/server/ModsTab";
 import { EmptyState } from "../components/EmptyState";
 
-type Tab = "console" | "files" | "backups" | "settings";
+type Tab = "console" | "files" | "backups" | "mods" | "settings";
 
 export function ServerDetailPage() {
   const { id } = useParams();
@@ -35,6 +38,7 @@ export function ServerDetailPage() {
   const [tab, setTab] = useState<Tab>("console");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<ServerMetrics | null>(null);
 
   async function load() {
     if (!id) return;
@@ -49,6 +53,17 @@ export function ServerDetailPage() {
   useEffect(() => {
     load();
     const timer = window.setInterval(load, 6000);
+    return () => window.clearInterval(timer);
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    const pull = () =>
+      apiGet<ServerMetrics>(`/api/servers/${id}/metrics`)
+        .then(setLive)
+        .catch(() => setLive(null));
+    pull();
+    const timer = window.setInterval(pull, 3000);
     return () => window.clearInterval(timer);
   }, [id]);
 
@@ -97,6 +112,7 @@ export function ServerDetailPage() {
 
   const running = server.status === "running";
   const installing = server.status === "creating";
+  const modsKind = modKind(server.provider);
 
   return (
     <div className="server-detail">
@@ -111,7 +127,7 @@ export function ServerDetailPage() {
       <header className="server-hero">
         <div className="server-hero-main">
           <span className="server-glyph server-glyph-lg">
-            <Box size={22} />
+            <ProviderIcon provider={server.provider} size={22} />
           </span>
           <div className="server-hero-copy">
             <div className="server-hero-title">
@@ -159,6 +175,14 @@ export function ServerDetailPage() {
           <span>java</span>
           <strong>{server.java_path || "java"}</strong>
         </div>
+        <div className="server-strip-item">
+          <span>cpu</span>
+          <strong>{live?.running ? `${(live.cpu ?? 0).toFixed(1)}%` : "—"}</strong>
+        </div>
+        <div className="server-strip-item">
+          <span>memory</span>
+          <strong>{live?.running ? formatBytes(live.mem ?? 0) : "—"}</strong>
+        </div>
       </div>
 
       <div className="tabs">
@@ -171,6 +195,11 @@ export function ServerDetailPage() {
         <TabButton active={tab === "backups"} onClick={() => setTab("backups")} icon={History}>
           backups
         </TabButton>
+        {modsKind && (
+          <TabButton active={tab === "mods"} onClick={() => setTab("mods")} icon={Puzzle}>
+            {modsKind === "plugin" ? "plugins" : "mods"}
+          </TabButton>
+        )}
         <TabButton active={tab === "settings"} onClick={() => setTab("settings")} icon={Settings2}>
           settings
         </TabButton>
@@ -185,6 +214,7 @@ export function ServerDetailPage() {
         )}
         {tab === "files" && <FilesTab server={server} />}
         {tab === "backups" && <BackupsTab server={server} onChanged={load} />}
+        {tab === "mods" && modsKind && <ModsTab server={server} />}
         {tab === "settings" && (
           <ServerSettingsTab
             server={server}

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { playSound } from "../lib/sound";
 
 type ToastKind = "success" | "error" | "info";
 type ToastItem = { id: number; message: string; kind: ToastKind };
@@ -21,6 +22,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const push = useCallback((message: string, kind: ToastKind = "info") => {
     const id = Date.now() + Math.random();
+    playSound(kind === "success" ? "success" : kind === "error" ? "error" : "info");
     setItems((prev) => [...prev, { id, message, kind }]);
     window.setTimeout(() => {
       setItems((prev) => prev.filter((item) => item.id !== id));

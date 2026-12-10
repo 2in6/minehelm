@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -123,6 +124,10 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if err := a.checkRAM("", body.RamMB); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if body.Port == 0 {
 		body.Port = freePort()
 	}
@@ -195,7 +200,6 @@ func (a *API) startInstall(sv *store.Server) {
 			sv.StartupMode = "script"
 			sv.ScriptFile = "run.sh"
 			sv.JarFile = ""
-			sv.RamMB = max(sv.RamMB, 1024)
 			_ = a.store.UpdateServer(sv)
 			_ = server.UpdateJVMArgs(a.dataDir, sv)
 		}
@@ -252,6 +256,10 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := server.ValidateRAM(body.RamMB); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := a.checkRAM(sv.ID, body.RamMB); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
 		return
 	}
 	if err := server.ValidatePort(body.Port); err != nil {
@@ -437,11 +445,15 @@ func (a *API) serverMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 	mi, _ := p.MemoryInfo()
 	cp, _ := p.CPUPercent()
+	cores := float64(runtime.NumCPU())
+	if cores < 1 {
+		cores = 1
+	}
 	outMem := uint64(0)
 	if mi != nil {
 		outMem = mi.RSS
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"cpu": cp, "mem": outMem, "running": true})
+	writeJSON(w, http.StatusOK, map[string]any{"cpu": cp / cores, "mem": outMem, "running": true})
 }
 
 func freePort() int {
@@ -467,11 +479,4 @@ func first(v []float64) float64 {
 		return 0
 	}
 	return v[0]
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }

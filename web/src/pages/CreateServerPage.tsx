@@ -1,15 +1,17 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Box, Check, ExternalLink, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink, Info } from "lucide-react";
 import { apiGet, apiPost } from "../lib/api";
-import type { Provider, Server } from "../lib/types";
+import type { Capacity, Provider, Server } from "../lib/types";
 import { useToast } from "../components/Toast";
 import { formatRam } from "../lib/format";
+import { ProviderIcon } from "../components/ProviderIcon";
 
 export function CreateServerPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [providers, setProviders] = useState<Provider[]>([]);
+  const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [provider, setProvider] = useState("paper");
   const [version, setVersion] = useState("");
   const [name, setName] = useState("");
@@ -23,18 +25,23 @@ export function CreateServerPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    apiGet<Provider[]>("/api/providers")
-      .then((p) => {
+    Promise.all([apiGet<Provider[]>("/api/providers"), apiGet<Capacity>("/api/capacity")])
+      .then(([p, cap]) => {
         setProviders(p);
+        setCapacity(cap);
         const paper = p.find((x) => x.id === "paper") ?? p[0];
         if (paper) {
           setProvider(paper.id);
           setVersion(paper.versions?.[0] ?? "");
         }
+        setRam(Math.min(4096, Math.max(512, cap.available_mb)));
       })
       .catch((err) => setError(err instanceof Error ? err.message : "could not load server types"))
       .finally(() => setLoading(false));
   }, []);
+
+  const maxRam = Math.max(512, capacity?.available_mb ?? 512);
+  const noRoom = Boolean(capacity && capacity.available_mb < 512);
 
   const selectedProvider = useMemo(
     () => providers.find((p) => p.id === provider),
@@ -44,6 +51,10 @@ export function CreateServerPage() {
   useEffect(() => {
     setVersion(selectedProvider?.versions?.[0] ?? "");
   }, [provider, selectedProvider]);
+
+  useEffect(() => {
+    if (capacity) setRam((prev) => Math.min(prev, maxRam));
+  }, [capacity, maxRam]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -96,7 +107,7 @@ export function CreateServerPage() {
                 onClick={() => setProvider(p.id)}
               >
                 <span className="provider-mark">
-                  <Box size={16} />
+                  <ProviderIcon provider={p.id} size={16} />
                 </span>
                 <span className="provider-copy">
                   <strong>{p.name}</strong>
@@ -188,16 +199,23 @@ export function CreateServerPage() {
           </div>
           <div className="ram-row">
             <strong>{formatRam(ram)}</strong>
+            <span>
+              {capacity
+                ? `${formatRam(capacity.available_mb)} available of ${formatRam(capacity.total_mb)}`
+                : "scanning memory..."}
+            </span>
           </div>
           <input
             className="range"
             type="range"
             min={512}
-            max={32768}
+            max={maxRam}
             step={512}
             value={ram}
             onChange={(e) => setRam(Number(e.target.value))}
+            disabled={noRoom}
           />
+          {noRoom && <div className="form-error">not enough free ram for another server.</div>}
           <label className="field field-tight">
             <span>java path</span>
             <input value={javaPath} onChange={(e) => setJavaPath(e.target.value)} placeholder="java" />
@@ -218,7 +236,7 @@ export function CreateServerPage() {
 
         {error && <div className="form-error">{error}</div>}
 
-        <button className="btn btn-primary" type="submit" disabled={busy || !name}>
+        <button className="btn btn-primary" type="submit" disabled={busy || !name || noRoom}>
           {busy ? "creating..." : "create server"} {!busy && <ArrowRight size={15} />}
         </button>
       </form>

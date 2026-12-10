@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { playSound } from "./lib/sound";
 import { Layout } from "./components/Layout";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ServersPage } from "./pages/ServersPage";
@@ -7,6 +9,15 @@ import { CreateServerPage } from "./pages/CreateServerPage";
 import { ServerDetailPage } from "./pages/ServerDetailPage";
 
 export function App() {
+  useEffect(() => {
+    function onClick(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("button, a[href]")) playSound("click");
+    }
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
   return (
     <ErrorBoundary>
       <Routes>

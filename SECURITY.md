@@ -9,6 +9,8 @@ minehelm is a local hobby panel. it is not a public hosting control panel.
 - it has no login. anyone on your home network can manage it.
 - never port-forward the panel port.
 - minecraft servers can be local-only or home-network only.
+- the modrinth tab makes requests to `api.modrinth.com` and
+  `cdn.modrinth.com` when you search for or install a plugin/mod.
 
 ## files
 

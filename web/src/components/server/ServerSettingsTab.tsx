@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
-import { apiDelete, apiPatch } from "../../lib/api";
-import type { Server } from "../../lib/types";
+import { apiDelete, apiGet, apiPatch } from "../../lib/api";
+import type { Capacity, Server } from "../../lib/types";
 import { serverSettingsOf, type ServerSettings } from "../../lib/types";
 import { formatRam } from "../../lib/format";
 import { useToast } from "../Toast";
@@ -23,6 +23,7 @@ export function ServerSettingsTab({
   const [network, setNetwork] = useState(server.network_mode);
   const [autoStart, setAutoStart] = useState(server.auto_start);
   const [jvmArgs, setJvmArgs] = useState(serverSettingsOf(server).jvm_args ?? "");
+  const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,7 +35,15 @@ export function ServerSettingsTab({
     setNetwork(server.network_mode);
     setAutoStart(server.auto_start);
     setJvmArgs(serverSettingsOf(server).jvm_args ?? "");
+    apiGet<Capacity>(`/api/capacity?exclude=${server.id}`)
+      .then((cap) => {
+        setCapacity(cap);
+        setRam((prev) => Math.min(prev, Math.max(512, cap.available_mb)));
+      })
+      .catch(() => setCapacity(null));
   }, [server]);
+
+  const maxRam = Math.max(512, capacity?.available_mb ?? server.ram_mb);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -95,11 +104,12 @@ export function ServerSettingsTab({
           className="range"
           type="range"
           min={512}
-          max={32768}
+          max={maxRam}
           step={512}
           value={ram}
           onChange={(e) => setRam(Number(e.target.value))}
         />
+        {capacity && <small className="field-hint">{formatRam(capacity.available_mb)} free on the host</small>}
       </div>
 
       <label className="field">
